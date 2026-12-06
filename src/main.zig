@@ -7,6 +7,7 @@ var list: List = .empty;
 var tag_id: u32 = 0;
 var editing_tags: bool = false;
 var last_sync: i128 = 0;
+var last_sync_success: bool = true;
 
 // To be a dvui App:
 // * declare "dvui_app"
@@ -95,7 +96,10 @@ fn callAfterDelete(id: dvui.Id, response: dvui.enums.DialogResponse) !void {
 
 fn sync() !void {
     last_sync = time();
-    dvui.toast(@src(), .{ .message = "Sync", .timeout = 1_000_000 });
+
+    if (dvui.backend.kind != .web) {
+        dvui.toast(@src(), .{ .window = dvui.currentWindow(), .message = "Sync", .timeout = 1_000_000 });
+    }
 
     const payload = try std.fmt.allocPrint(gpa, "{f}", .{list});
     defer gpa.free(payload);
@@ -168,6 +172,7 @@ fn sync() !void {
 
         _ = client.fetch(.{ .location = .{ .url = url.? }, .payload = payload, .response_writer = &result_body.writer }) catch |err| {
             std.log.err("Failed to post list: {any}", .{err});
+            last_sync_success = false;
             return;
         };
 
@@ -180,6 +185,7 @@ fn sync() !void {
 
         list.merge(gpa, time(), &loaded);
         dvui.currentWindow().title(std.mem.sliceTo(&list.name, 0));
+        last_sync_success = true;
     }
 }
 
@@ -211,8 +217,10 @@ pub fn appFrame() !dvui.App.Result {
             dvui.currentWindow().title(std.mem.sliceTo(&list.name, 0));
 
             //std.log.debug("wasm fetch complete ({d}): {s}", .{ status, data });
+            last_sync_success = true;
         } else if (status > 0) {
             std.log.err("wasm fetch failed ({d})", .{status});
+            last_sync_success = false;
         }
     }
 
@@ -293,15 +301,19 @@ pub fn appFrame() !dvui.App.Result {
         _ = dvui.spacer(@src(), .{ .expand = .horizontal });
 
         if (dvui.button(@src(), "Sync", .{}, .{ .gravity_x = 1.0 })) {
-            try sync();
+            changed = true;
         }
 
         if ((time() - last_sync) > 1 * std.time.ns_per_min) {
-            try sync();
+            changed = true;
         }
 
         if (dvui.button(@src(), "Debug", .{}, .{ .gravity_x = 1.0 })) {
             dvui.toggleDebugWindow();
+        }
+
+        if (!last_sync_success) {
+            dvui.label(@src(), "Sync Fail", .{}, .{ .color_text = .red, .gravity_y = 0.5 });
         }
 
         if (dvui.backend.kind == .web) {
