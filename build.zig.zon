@@ -7,8 +7,8 @@
     .dependencies = .{
         .dvui = .{
             //.path = "../dvui",
-            .url = "git+https://github.com/david-vanderson/dvui?ref=main#83ffb66b8fe56aa3599bd4d2b085114a43f42d5a",
-            .hash = "dvui-0.6.0-dev-AQFJmQ3KAwH8_NtxjgPBy-cNP9tP51n1S1_oDba47qo0",
+            .url = "git+https://github.com/david-vanderson/dvui?ref=main#57b02fc25a468f60ec492473ac0d606864d1d376",
+            .hash = "dvui-0.6.0-dev-AQFJmdP6AwGsGvtgqgAGQptxvJB8XtsTrlOB9sPr2qnB",
         },
     },
 }
