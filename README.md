@@ -39,6 +39,24 @@ scp server index.html web.js web.wasm <your server>
 Run server:
 `./server index.html web.js web.wasm`
 
+Here is a systemd service file (put in /etc/systemd/system/sharelist.service):
+```
+[Unit]
+Description=Sharelist
+After=network.target
+
+[Service]
+Type=simple
+User=sharelist
+WorkingDirectory=/home/sharelist
+ExecStart=/home/sharelist/server index.html web.js web.wasm
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+```
+
 ## CRDT Details
 
 Sharelist uses "State-based" CRDT (Conflict-free Replicated Data Type).  During a sync the entire list is transmitted, and the hard part is how to merge two lists together.
